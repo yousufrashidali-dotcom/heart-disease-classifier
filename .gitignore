@@ -1,0 +1,27 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environments and secrets
+.venv/
+venv/
+env/
+.env
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# Local data and generated artifacts
+data/*
+!data/.gitkeep
+models/*
+!models/.gitkeep
+
+# OS and editor files
+.DS_Store
+.vscode/
+
+# Optional: ignore local notebook execution output
+# Clean notebook outputs before committing instead of ignoring notebooks.
