@@ -1,79 +1,76 @@
-# Heart Disease Classification
+# Heart Disease Classifier
 
-## Project Overview
+Predicting heart disease from 13 clinical measurements, and checking how far the scores can be trusted.
 
-This project uses machine learning to classify whether a patient is likely to have heart disease based on clinical attributes.
+This is a learning project, not a medical tool.
 
-The project follows an end-to-end machine learning workflow, including data collection, exploratory data analysis, preprocessing, model training, hyperparameter tuning, evaluation, and model saving.
+## Data
 
-## Dataset
+The Cleveland subset of the [UCI Heart Disease dataset](https://archive.ics.uci.edu/dataset/45/heart+disease): 303 patients and 13 features. The original target runs from 0 to 4. Here, 0 means no disease and anything above 0 means disease (139 patients, 46%).
 
-- Source: UCI Machine Learning Repository
-- Dataset: Heart Disease (ID 45)
-- Dataset subset: Cleveland
-- Expected number of records: 303
+## Results
 
-The original target variable contains values from 0 to 4. For this binary classification project:
+Scores on 61 held-out patients, 28 of them with disease. Ranges are 95% Wilson intervals.
 
-- 0: No heart disease
-- Greater than 0: Heart disease
+| Model | Recall | Precision | Accuracy |
+|---|---|---|---|
+| Logistic regression | 0.929 (0.77 to 0.98) | 0.839 (0.67 to 0.93) | 0.885 (0.78 to 0.94) |
+| Random forest, untuned | 0.964 (0.82 to 0.99) | 0.871 (0.71 to 0.95) | 0.918 (0.82 to 0.96) |
+| Random forest, tuned (saved model) | 0.929 (0.77 to 0.98) | 0.812 (0.65 to 0.91) | 0.869 (0.76 to 0.93) |
 
-## Technologies Used
+Always predicting "no disease" would give an accuracy of 0.541 and a recall of 0.
 
-- Python
-- NumPy
-- Pandas
-- Matplotlib
-- Seaborn
-- Scikit-learn
-- SciPy
-- Joblib
-- Jupyter Notebook
+## Conclusions
 
-## Machine Learning Workflow
+- All three models clearly beat the trivial baseline.
+- The test set can't show which of the three is best. They missed 1 or 2 of the 28 patients with disease, and their ranges overlap almost completely.
+- There is no evidence here that tuning helped.
+- The tuned forest's test recall (0.929) is probably optimistic, because its cross-validation recall was 0.810.
+- The goal was 95% accuracy. The saved model reached 86.9%, so the goal was not met.
 
-1. Data collection and loading
-2. Data cleaning and preprocessing
-3. Exploratory data analysis
-4. Train-test splitting
-5. Baseline model training
-6. Model evaluation
-7. Hyperparameter tuning using RandomizedSearchCV and GridSearchCV
-8. Final model selection
-9. Model serialization using Joblib
-10. Testing the saved model
+## How it works
 
-## Models
+1. Split the patients 80/20, keeping the share of disease equal in both parts.
+2. Fill missing values, scale numbers and one-hot encode categories inside a scikit-learn pipeline, so nothing is learned from the test patients.
+3. Train logistic regression, a decision tree and a random forest.
+4. Tune the decision tree and the random forest with 5-fold cross-validation, scored on recall because a missed patient costs more than a false alarm.
+5. Save the tuned random forest and check that the reloaded model gives the same predictions.
 
-The project explores the following classification algorithms:
+## Run it
 
-- Logistic Regression
-- Decision Tree
-- Random Forest
+The library versions are pinned, and the project was tested with Python 3.11.
 
-Decision Tree and Random Forest models are further optimized through hyperparameter tuning.
+```bash
+git clone https://github.com/yousufrashidali-dotcom/heart-disease-classifier
+cd heart-disease-classifier
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 
-## Project Structure
+python -m pytest             # run the tests
+python compare_models.py     # compare the models, with intervals
+jupyter notebook             # open the full analysis in notebooks/
+```
+
+The script and the notebook download the data, so they need an internet connection.
+
+`compare_models.py` puts every model on the same cross-validation folds, repeats the tuning inside each fold, and measures paired differences on the same test patients. The intervals come from my own package, [honest-ml](https://github.com/yousufrashidali-dotcom/honest-ml).
+
+## Files
 
 ```text
 heart-disease-classifier/
-│
-├── notebooks/
-│   └── 01_heart_disease_analysis.ipynb
-│
+├── compare_models.py                       fair comparison of the models
+├── notebooks/heart-disease-classifier.ipynb  the full analysis
 ├── src/
-│   ├── __init__.py
-│   ├── data_loader.py
-│   └── evaluation.py
-│
-├── models/
-│   └── final_heart_disease_model.joblib
-│
-├── reports/
-│   ├── final_metrics.json
-│   ├── final_confusion_matrix.png
-│   └── classification_report.txt
-│
-├── requirements.txt
-├── README.md
-└── .gitignore
+│   ├── data_loader.py                      download the data, make the target
+│   ├── evaluation.py                       calculate the metrics
+│   └── models.py                           preprocessing and models
+├── tests/test_models.py
+├── reports/                                figures and final_metrics.json
+├── models/                                 the notebook saves the model here
+├── data/
+└── requirements.txt
+```
+
+The saved model isn't stored on GitHub. Run the notebook to create it.
